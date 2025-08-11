@@ -58,11 +58,11 @@ export function calculateExpenseStats(expenses: Expense[]): ExpenseStats {
 }
 
 export function exportToCSV(expenses: Expense[]): string {
-  const headers = ['Date', 'Amount', 'Category', 'Description'];
+  const headers = ['Date', 'Category', 'Amount', 'Description'];
   const rows = expenses.map(expense => [
     format(expense.date, 'yyyy-MM-dd'),
-    expense.amount.toString(),
     expense.category,
+    expense.amount.toString(),
     `"${expense.description.replace(/"/g, '""')}"`
   ]);
 

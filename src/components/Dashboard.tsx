@@ -29,7 +29,7 @@ export function Dashboard({ expenses }: DashboardProps) {
         <h2 className="text-2xl font-bold">Dashboard</h2>
         {expenses.length > 0 && (
           <Button onClick={handleExport} variant="outline">
-            Export CSV
+            Export Data
           </Button>
         )}
       </div>
