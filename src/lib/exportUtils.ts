@@ -26,9 +26,11 @@ export function filterExpenses(expenses: Expense[], filters: ExportFilters): Exp
       }
     }
 
-    // Category filtering
+    // Category filtering - if categories are selected, only include those
     if (filters.categories.length > 0) {
-      return filters.categories.includes(expense.category);
+      if (!filters.categories.includes(expense.category)) {
+        return false;
+      }
     }
 
     return true;
@@ -93,61 +95,63 @@ export function exportToJSON(expenses: Expense[]): string {
   return JSON.stringify(data, null, 2);
 }
 
-export function generatePDF(expenses: Expense[]): Promise<Blob> {
-  return new Promise((resolve) => {
+export async function generatePDF(expenses: Expense[]): Promise<Blob> {
+  try {
     // Dynamic import to avoid SSR issues
-    import('jspdf').then(({ default: jsPDF }) => {
-      import('jspdf-autotable').then(() => {
-        const doc = new jsPDF();
-        const totalAmount = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+    const { default: jsPDF } = await import('jspdf');
+    await import('jspdf-autotable');
+    
+    const doc = new jsPDF();
+    const totalAmount = expenses.reduce((sum, expense) => sum + expense.amount, 0);
 
-        // Add title
-        doc.setFontSize(20);
-        doc.text('💰 Expense Report', 20, 30);
-        
-        // Add generation date
-        doc.setFontSize(12);
-        doc.text(`Generated on ${format(new Date(), 'MMMM dd, yyyy')}`, 20, 45);
+    // Add title
+    doc.setFontSize(20);
+    doc.text('Expense Report', 20, 30);
+    
+    // Add generation date
+    doc.setFontSize(12);
+    doc.text(`Generated on ${format(new Date(), 'MMMM dd, yyyy')}`, 20, 45);
 
-        // Add summary
-        doc.setFontSize(14);
-        doc.text('Summary', 20, 65);
-        doc.setFontSize(11);
-        doc.text(`Total Records: ${expenses.length}`, 20, 75);
-        doc.text(`Total Amount: ${formatCurrency(totalAmount)}`, 20, 85);
+    // Add summary
+    doc.setFontSize(14);
+    doc.text('Summary', 20, 65);
+    doc.setFontSize(11);
+    doc.text(`Total Records: ${expenses.length}`, 20, 75);
+    doc.text(`Total Amount: ${formatCurrency(totalAmount)}`, 20, 85);
 
-        // Prepare table data
-        const tableData = expenses.map(expense => [
-          format(expense.date, 'MM/dd/yyyy'),
-          expense.category,
-          expense.description,
-          formatCurrency(expense.amount)
-        ]);
+    // Prepare table data
+    const tableData = expenses.map(expense => [
+      format(expense.date, 'MM/dd/yyyy'),
+      expense.category,
+      expense.description,
+      formatCurrency(expense.amount)
+    ]);
 
-        // Add table
-        (doc as any).autoTable({
-          head: [['Date', 'Category', 'Description', 'Amount']],
-          body: tableData,
-          startY: 100,
-          styles: { fontSize: 10 },
-          headStyles: { fillColor: [66, 139, 202] },
-          columnStyles: {
-            3: { halign: 'right' } // Right align amount column
-          }
-        });
-
-        // Add total row
-        const finalY = (doc as any).lastAutoTable.finalY || 100;
-        doc.setFontSize(12);
-        doc.setFont(undefined, 'bold');
-        doc.text(`Total: ${formatCurrency(totalAmount)}`, 150, finalY + 20);
-
-        // Convert to blob
-        const pdfBlob = doc.output('blob');
-        resolve(pdfBlob);
-      });
+    // Add table
+    (doc as any).autoTable({
+      head: [['Date', 'Category', 'Description', 'Amount']],
+      body: tableData,
+      startY: 100,
+      styles: { fontSize: 10 },
+      headStyles: { fillColor: [66, 139, 202] },
+      columnStyles: {
+        3: { halign: 'right' } // Right align amount column
+      }
     });
-  });
+
+    // Add total row
+    const finalY = (doc as any).lastAutoTable.finalY || 100;
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text(`Total: ${formatCurrency(totalAmount)}`, 150, finalY + 20);
+
+    // Convert to blob
+    const pdfBlob = doc.output('blob');
+    return pdfBlob;
+  } catch (error) {
+    console.error('PDF generation failed:', error);
+    throw new Error('Failed to generate PDF');
+  }
 }
 
 export function downloadFile(content: string, filename: string, mimeType: string): void {
@@ -174,19 +178,25 @@ export function downloadBlob(blob: Blob, filename: string): void {
 }
 
 export async function exportData(expenses: Expense[], format: ExportFormat, filename: string): Promise<void> {
+  console.log('Export data called:', { expenseCount: expenses.length, format, filename });
+  
   const finalFilename = filename.includes('.') ? filename : `${filename}.${format}`;
 
   switch (format) {
     case 'csv':
       const csvContent = exportToCSV(expenses);
+      console.log('CSV content generated, length:', csvContent.length);
       downloadFile(csvContent, finalFilename, 'text/csv');
       break;
     case 'json':
       const jsonContent = exportToJSON(expenses);
+      console.log('JSON content generated, length:', jsonContent.length);
       downloadFile(jsonContent, finalFilename, 'application/json');
       break;
     case 'pdf':
+      console.log('Starting PDF generation...');
       const pdfBlob = await generatePDF(expenses);
+      console.log('PDF blob generated, size:', pdfBlob.size);
       downloadBlob(pdfBlob, finalFilename);
       break;
     default:

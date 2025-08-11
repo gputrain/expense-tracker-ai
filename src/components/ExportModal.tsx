@@ -33,7 +33,9 @@ export function ExportModal({ isOpen, onClose, expenses }: ExportModalProps) {
 
   const previewData = useMemo(() => {
     if (!isOpen || expenses.length === 0) return null;
-    return generatePreviewData(expenses, options.filters);
+    const data = generatePreviewData(expenses, options.filters);
+    console.log('Preview data generated:', data);
+    return data;
   }, [expenses, options.filters, isOpen]);
 
   const handleFilterChange = (field: keyof ExportFilters, value: any) => {
@@ -63,15 +65,25 @@ export function ExportModal({ isOpen, onClose, expenses }: ExportModalProps) {
   };
 
   const handleExport = async () => {
-    if (!previewData || previewData.expenses.length === 0) return;
+    if (!previewData || previewData.expenses.length === 0) {
+      console.log('Export cancelled - no preview data or expenses');
+      return;
+    }
+
+    console.log('Starting export:', { 
+      format: options.format, 
+      filename: options.filename,
+      expenseCount: previewData.expenses.length
+    });
 
     setIsLoading(true);
     try {
       await exportData(previewData.expenses, options.format, options.filename);
+      console.log('Export completed successfully');
       onClose();
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Export failed. Please try again.');
+      alert(`Export failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsLoading(false);
     }
