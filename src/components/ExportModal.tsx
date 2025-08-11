@@ -305,7 +305,10 @@ export function ExportModal({ isOpen, onClose, expenses }: ExportModalProps) {
             Cancel
           </Button>
           <Button
-            onClick={handleExport}
+            onClick={() => {
+              console.log('Export button clicked!');
+              handleExport();
+            }}
             disabled={isLoading || !previewData || previewData.expenses.length === 0}
             className="min-w-[120px]"
           >
