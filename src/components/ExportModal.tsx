@@ -67,13 +67,11 @@ export function ExportModal({ isOpen, onClose, expenses }: ExportModalProps) {
 
     setIsLoading(true);
     try {
-      // Simulate loading delay for better UX
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      exportData(previewData.expenses, options.format, options.filename);
+      await exportData(previewData.expenses, options.format, options.filename);
       onClose();
     } catch (error) {
       console.error('Export failed:', error);
+      alert('Export failed. Please try again.');
     } finally {
       setIsLoading(false);
     }

@@ -93,68 +93,61 @@ export function exportToJSON(expenses: Expense[]): string {
   return JSON.stringify(data, null, 2);
 }
 
-export function generatePDFContent(expenses: Expense[]): string {
-  // For this implementation, we'll generate an HTML string that can be converted to PDF
-  // In a real app, you'd use a library like jsPDF or Puppeteer
-  const totalAmount = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  
-  const html = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>Expense Report</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
-    .header { text-align: center; margin-bottom: 30px; }
-    .summary { background: #f5f5f5; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-    th { background-color: #f2f2f2; }
-    .amount { text-align: right; }
-    .total { font-weight: bold; background-color: #e8f5e8; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>💰 Expense Report</h1>
-    <p>Generated on ${format(new Date(), 'MMMM dd, yyyy')}</p>
-  </div>
-  
-  <div class="summary">
-    <h3>Summary</h3>
-    <p><strong>Total Records:</strong> ${expenses.length}</p>
-    <p><strong>Total Amount:</strong> ${formatCurrency(totalAmount)}</p>
-  </div>
+export function generatePDF(expenses: Expense[]): Promise<Blob> {
+  return new Promise((resolve) => {
+    // Dynamic import to avoid SSR issues
+    import('jspdf').then(({ default: jsPDF }) => {
+      import('jspdf-autotable').then(() => {
+        const doc = new jsPDF();
+        const totalAmount = expenses.reduce((sum, expense) => sum + expense.amount, 0);
 
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Category</th>
-        <th>Description</th>
-        <th>Amount</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${expenses.map(expense => `
-        <tr>
-          <td>${formatDate(expense.date)}</td>
-          <td>${expense.category}</td>
-          <td>${expense.description}</td>
-          <td class="amount">${formatCurrency(expense.amount)}</td>
-        </tr>
-      `).join('')}
-      <tr class="total">
-        <td colspan="3"><strong>Total</strong></td>
-        <td class="amount"><strong>${formatCurrency(totalAmount)}</strong></td>
-      </tr>
-    </tbody>
-  </table>
-</body>
-</html>`;
+        // Add title
+        doc.setFontSize(20);
+        doc.text('💰 Expense Report', 20, 30);
+        
+        // Add generation date
+        doc.setFontSize(12);
+        doc.text(`Generated on ${format(new Date(), 'MMMM dd, yyyy')}`, 20, 45);
 
-  return html;
+        // Add summary
+        doc.setFontSize(14);
+        doc.text('Summary', 20, 65);
+        doc.setFontSize(11);
+        doc.text(`Total Records: ${expenses.length}`, 20, 75);
+        doc.text(`Total Amount: ${formatCurrency(totalAmount)}`, 20, 85);
+
+        // Prepare table data
+        const tableData = expenses.map(expense => [
+          format(expense.date, 'MM/dd/yyyy'),
+          expense.category,
+          expense.description,
+          formatCurrency(expense.amount)
+        ]);
+
+        // Add table
+        (doc as any).autoTable({
+          head: [['Date', 'Category', 'Description', 'Amount']],
+          body: tableData,
+          startY: 100,
+          styles: { fontSize: 10 },
+          headStyles: { fillColor: [66, 139, 202] },
+          columnStyles: {
+            3: { halign: 'right' } // Right align amount column
+          }
+        });
+
+        // Add total row
+        const finalY = (doc as any).lastAutoTable.finalY || 100;
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.text(`Total: ${formatCurrency(totalAmount)}`, 150, finalY + 20);
+
+        // Convert to blob
+        const pdfBlob = doc.output('blob');
+        resolve(pdfBlob);
+      });
+    });
+  });
 }
 
 export function downloadFile(content: string, filename: string, mimeType: string): void {
@@ -169,31 +162,34 @@ export function downloadFile(content: string, filename: string, mimeType: string
   URL.revokeObjectURL(url);
 }
 
-export function exportData(expenses: Expense[], format: ExportFormat, filename: string): void {
-  let content: string;
-  let mimeType: string;
-  let fileExtension: string;
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export async function exportData(expenses: Expense[], format: ExportFormat, filename: string): Promise<void> {
+  const finalFilename = filename.includes('.') ? filename : `${filename}.${format}`;
 
   switch (format) {
     case 'csv':
-      content = exportToCSV(expenses);
-      mimeType = 'text/csv';
-      fileExtension = '.csv';
+      const csvContent = exportToCSV(expenses);
+      downloadFile(csvContent, finalFilename, 'text/csv');
       break;
     case 'json':
-      content = exportToJSON(expenses);
-      mimeType = 'application/json';
-      fileExtension = '.json';
+      const jsonContent = exportToJSON(expenses);
+      downloadFile(jsonContent, finalFilename, 'application/json');
       break;
     case 'pdf':
-      content = generatePDFContent(expenses);
-      mimeType = 'text/html';
-      fileExtension = '.html'; // For this demo, we'll download as HTML
+      const pdfBlob = await generatePDF(expenses);
+      downloadBlob(pdfBlob, finalFilename);
       break;
     default:
       throw new Error(`Unsupported export format: ${format}`);
   }
-
-  const finalFilename = filename.includes('.') ? filename : `${filename}${fileExtension}`;
-  downloadFile(content, finalFilename, mimeType);
 }

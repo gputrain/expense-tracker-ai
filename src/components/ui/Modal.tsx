@@ -43,19 +43,19 @@ export function Modal({ isOpen, onClose, children, title, size = 'md' }: ModalPr
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="flex min-h-screen items-start justify-center p-4 pt-16">
         <div
           className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
           onClick={onClose}
         />
         <div
           className={cn(
-            'relative w-full transform rounded-lg bg-white shadow-xl transition-all',
+            'relative w-full transform rounded-lg bg-white shadow-xl transition-all max-h-[90vh] flex flex-col',
             sizeClasses[size]
           )}
         >
           {title && (
-            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 flex-shrink-0">
               <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
               <button
                 onClick={onClose}
@@ -68,7 +68,7 @@ export function Modal({ isOpen, onClose, children, title, size = 'md' }: ModalPr
               </button>
             </div>
           )}
-          <div className="px-6 py-4">
+          <div className="px-6 py-4 overflow-y-auto flex-1">
             {children}
           </div>
         </div>
