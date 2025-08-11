@@ -12,16 +12,21 @@ export function useExpenses() {
   useEffect(() => {
     const loadExpenses = () => {
       try {
+        console.log('Loading expenses from storage...');
         const savedExpenses = storage.getExpenses();
+        console.log('Loaded expenses:', savedExpenses);
         setExpenses(savedExpenses);
       } catch (error) {
         console.error('Error loading expenses:', error);
       } finally {
         setIsLoading(false);
+        console.log('Loading complete');
       }
     };
 
-    loadExpenses();
+    // Add a small delay to ensure client-side hydration
+    const timer = setTimeout(loadExpenses, 100);
+    return () => clearTimeout(timer);
   }, []);
 
   const addExpense = (formData: ExpenseFormData) => {

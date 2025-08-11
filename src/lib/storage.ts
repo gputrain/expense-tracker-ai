@@ -8,15 +8,25 @@ export const storage = {
     
     try {
       const data = localStorage.getItem(STORAGE_KEY);
-      if (!data) return [];
+      console.log('Raw localStorage data:', data);
+      
+      if (!data) {
+        console.log('No data in localStorage, returning empty array');
+        return [];
+      }
       
       const expenses = JSON.parse(data);
-      return expenses.map((expense: any) => ({
+      console.log('Parsed expenses:', expenses);
+      
+      const mappedExpenses = expenses.map((expense: any) => ({
         ...expense,
         date: new Date(expense.date),
         createdAt: new Date(expense.createdAt),
         updatedAt: new Date(expense.updatedAt)
       }));
+      
+      console.log('Mapped expenses with dates:', mappedExpenses);
+      return mappedExpenses;
     } catch (error) {
       console.error('Error loading expenses:', error);
       return [];

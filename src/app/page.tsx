@@ -57,6 +57,39 @@ export default function Home() {
     setActiveView('expenses');
   };
 
+  const addSampleData = () => {
+    const sampleExpenses = [
+      {
+        amount: '25.99',
+        description: 'Lunch at Italian restaurant',
+        category: 'Food' as const,
+        date: '2025-08-10'
+      },
+      {
+        amount: '45.00',
+        description: 'Gas for car',
+        category: 'Transportation' as const,
+        date: '2025-08-09'
+      },
+      {
+        amount: '12.50',
+        description: 'Movie tickets',
+        category: 'Entertainment' as const,
+        date: '2025-08-08'
+      },
+      {
+        amount: '89.99',
+        description: 'Groceries',
+        category: 'Shopping' as const,
+        date: '2025-08-07'
+      }
+    ];
+
+    sampleExpenses.forEach(expense => {
+      addExpense(expense);
+    });
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -76,7 +109,19 @@ export default function Home() {
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeView === 'dashboard' && (
-          <Dashboard expenses={expenses} />
+          <>
+            <Dashboard expenses={expenses} />
+            {expenses.length === 0 && (
+              <div className="text-center mt-8">
+                <button
+                  onClick={addSampleData}
+                  className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+                >
+                  Add Sample Data for Testing
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {activeView === 'expenses' && (
