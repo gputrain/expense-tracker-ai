@@ -10,23 +10,43 @@ export function useExpenses() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const loadExpenses = () => {
+    const loadExpenses = async () => {
       try {
-        console.log('Loading expenses from storage...');
+        console.log('Starting to load expenses...');
+        
+        // Ensure we're on the client side
+        if (typeof window === 'undefined') {
+          console.log('Server side, skipping localStorage');
+          setIsLoading(false);
+          return;
+        }
+
+        console.log('Client side detected, loading from storage...');
         const savedExpenses = storage.getExpenses();
-        console.log('Loaded expenses:', savedExpenses);
+        console.log('Storage returned:', savedExpenses);
+        
         setExpenses(savedExpenses);
+        console.log('State updated with expenses');
+        
       } catch (error) {
-        console.error('Error loading expenses:', error);
+        console.error('Error in loadExpenses:', error);
+        setExpenses([]); // Fallback to empty array
       } finally {
+        console.log('Setting loading to false...');
         setIsLoading(false);
-        console.log('Loading complete');
+        console.log('Loading complete - isLoading should now be false');
       }
     };
 
-    // Add a small delay to ensure client-side hydration
-    const timer = setTimeout(loadExpenses, 100);
-    return () => clearTimeout(timer);
+    loadExpenses();
+    
+    // Fallback timeout in case something goes wrong
+    const fallbackTimer = setTimeout(() => {
+      console.log('Fallback timeout triggered - forcing loading to complete');
+      setIsLoading(false);
+    }, 3000);
+    
+    return () => clearTimeout(fallbackTimer);
   }, []);
 
   const addExpense = (formData: ExpenseFormData) => {
@@ -84,6 +104,9 @@ export function useExpenses() {
       throw error;
     }
   };
+
+  // Debug logging
+  console.log('useExpenses render - isLoading:', isLoading, 'expenses count:', expenses.length);
 
   return {
     expenses,
