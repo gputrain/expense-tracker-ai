@@ -1,23 +1,19 @@
 'use client';
 
+import { useState } from 'react';
 import { Expense, CATEGORY_COLORS, CATEGORY_ICONS } from '@/types/expense';
 import { formatCurrency, calculateExpenseStats } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { exportToCSV, downloadFile } from '@/lib/utils';
+import { CloudExportHub } from '@/components/CloudExportHub';
 
 interface DashboardProps {
   expenses: Expense[];
 }
 
 export function Dashboard({ expenses }: DashboardProps) {
+  const [isCloudExportOpen, setIsCloudExportOpen] = useState(false);
   const stats = calculateExpenseStats(expenses);
-
-  const handleExport = () => {
-    const csv = exportToCSV(expenses);
-    const filename = `expenses-${new Date().toISOString().split('T')[0]}.csv`;
-    downloadFile(csv, filename, 'text/csv');
-  };
 
   const categoryData = Object.entries(stats.categoryBreakdown)
     .filter(([, amount]) => amount > 0)
@@ -28,8 +24,13 @@ export function Dashboard({ expenses }: DashboardProps) {
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Dashboard</h2>
         {expenses.length > 0 && (
-          <Button onClick={handleExport} variant="outline">
-            Export CSV
+          <Button 
+            onClick={() => setIsCloudExportOpen(true)} 
+            variant="outline"
+            className="bg-gradient-to-r from-blue-600 to-purple-600 text-white border-0 hover:from-blue-700 hover:to-purple-700"
+          >
+            <span className="mr-2">☁️</span>
+            Cloud Export Hub
           </Button>
         )}
       </div>
@@ -129,6 +130,12 @@ export function Dashboard({ expenses }: DashboardProps) {
           </CardContent>
         </Card>
       )}
+
+      <CloudExportHub
+        isOpen={isCloudExportOpen}
+        onClose={() => setIsCloudExportOpen(false)}
+        expenses={expenses}
+      />
     </div>
   );
 }
